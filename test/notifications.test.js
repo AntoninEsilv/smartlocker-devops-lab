@@ -10,7 +10,7 @@ let mongoServer
 
 describe('Notifications API (/api/notifications) - Mongoose Integration', () => {
   beforeAll(async () => {
-    const uri = process.env.MONGO_URI
+    const uri = process.env.TEST_MONGO_URI
     if (uri) {
       await connectToDb(uri)
     } else {

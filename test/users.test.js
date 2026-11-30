@@ -10,7 +10,7 @@ let mongoServer
 
 describe('Users API (integration with Mongoose & MongoDB)', () => {
   beforeAll(async () => {
-    const uri = process.env.MONGO_URI
+    const uri = process.env.TEST_MONGO_URI
     if (uri) {
       await connectToDb(uri)
     } else {

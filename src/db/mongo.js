@@ -6,7 +6,7 @@ dotenv.config()
 /**
  * Connect Mongoose to MongoDB (Atlas URI from env or provided URI).
  */
-export async function connectToDb (uri = process.env.MONGO_URI) {
+export async function connectToDb (uri = process.env.MONGO_URI || process.env.MONGODB_URI) {
   if (!uri) {
     throw new Error('MONGO_URI environment variable is not defined')
   }
