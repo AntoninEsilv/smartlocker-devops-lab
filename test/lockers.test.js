@@ -1,16 +1,27 @@
 /**
  * Integration tests for /api/lockers (full CRUD + SMAR-39 acceptance criteria).
  * Tests run in order and share the same in-memory data.
- * Seed data: hubs 1 and 2; reservations 101 (locker 1) and 102 (locker 2) are
- * CONFIRMED and 103 (locker 3) is PENDING_PAYMENT, so lockers 1-3 have active bookings.
+ * Seed data: hubs 1 and 2. The bookings now live in MongoDB: the DELETE tests
+ * book lockers 1 and 2 (CONFIRMED) and hold locker 3 (PENDING_PAYMENT) first.
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import request from 'supertest'
+import mongoose from 'mongoose'
 import app from '../src/app.js'
+import Reservation from '../src/models/reservation.model.js'
+import { startTestDb, stopTestDb } from './helpers/testDb.js'
 
 const newLocker = { number: 'A-04', size: 'M', hub_id: 1 }
 
 describe('Lockers API (/api/lockers) - Full CRUD', () => {
+  beforeAll(async () => {
+    await startTestDb()
+  }, 60000)
+
+  afterAll(async () => {
+    await stopTestDb()
+  })
+
   describe('GET', () => {
     it('GET /api/lockers returns the list of lockers (200)', async () => {
       const res = await request(app).get('/api/lockers')
@@ -160,6 +171,16 @@ describe('Lockers API (/api/lockers) - Full CRUD', () => {
   })
 
   describe('DELETE', () => {
+    let bookingOnLocker2
+
+    beforeAll(async () => {
+      const period = { start_time: '2026-12-01T08:00:00Z', end_time: '2026-12-01T18:00:00Z' }
+      const userId = new mongoose.Types.ObjectId()
+      await Reservation.create({ ...period, user_id: userId, locker_id: 1, status: 'CONFIRMED' })
+      bookingOnLocker2 = await Reservation.create({ ...period, user_id: userId, locker_id: 2, status: 'CONFIRMED' })
+      await Reservation.create({ ...period, user_id: userId, locker_id: 3 }) // PENDING_PAYMENT
+    })
+
     it('refuses to delete a locker with a CONFIRMED booking (409)', async () => {
       const res = await request(app).delete('/api/lockers/1')
       expect(res.status).toBe(409)
@@ -175,7 +196,7 @@ describe('Lockers API (/api/lockers) - Full CRUD', () => {
     })
 
     it('allows the deletion once the booking is cancelled (204)', async () => {
-      const cancel = await request(app).put('/api/reservations/102').send({ status: 'CANCELLED' })
+      const cancel = await request(app).put(`/api/reservations/${bookingOnLocker2._id}`).send({ status: 'CANCELLED' })
       expect(cancel.status).toBe(200)
 
       const res = await request(app).delete('/api/lockers/2')

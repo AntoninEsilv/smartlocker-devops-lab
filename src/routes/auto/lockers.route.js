@@ -21,7 +21,7 @@
  */
 import express from 'express'
 import { hubExists } from './hubs.route.js'
-import { hasActiveReservation } from './reservations.route.js'
+import { hasActiveReservation } from '../../models/reservation.model.js'
 
 const router = express.Router()
 
@@ -141,17 +141,22 @@ router.put('/:id', (req, res) => {
 })
 
 // DELETE a locker (refused while it has an active booking)
-router.delete('/:id', (req, res) => {
-  const index = findIndexById(req.params.id)
-  if (index === -1) {
-    return res.status(404).json({ error: 'Locker not found' })
+// async: the bookings are now read from MongoDB
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const index = findIndexById(req.params.id)
+    if (index === -1) {
+      return res.status(404).json({ error: 'Locker not found' })
+    }
+    const { id } = lockers[index]
+    if (await hasActiveReservation(id)) {
+      return res.status(409).json({ error: 'This locker has an active booking and cannot be deleted' })
+    }
+    lockers = lockers.filter((l) => l.id !== id)
+    res.status(204).end()
+  } catch (err) {
+    next(err)
   }
-  const { id } = lockers[index]
-  if (hasActiveReservation(id)) {
-    return res.status(409).json({ error: 'This locker has an active booking and cannot be deleted' })
-  }
-  lockers = lockers.filter((l) => l.id !== id)
-  res.status(204).end()
 })
 
 export default router
