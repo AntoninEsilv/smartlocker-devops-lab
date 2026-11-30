@@ -28,4 +28,11 @@ describe('errorHandler', () => {
     expect(res.statusCode).toBe(418)
     expect(res.body).toEqual({ error: true, message: 'teapot' })
   })
+
+  it('answers 400 for Mongoose input errors (CastError, ValidationError)', () => {
+    const res = makeRes()
+    errorHandler({ name: 'CastError', message: 'Cast to ObjectId failed' }, {}, res, () => {})
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toEqual({ error: true, message: 'Cast to ObjectId failed' })
+  })
 })

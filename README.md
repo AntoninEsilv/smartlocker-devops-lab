@@ -97,3 +97,17 @@ test/
 - `npm run lint` – ESLint check
 
 Enjoy the lab!
+
+## MongoDB Atlas (Lab 7)
+
+Hubs and lockers are stored in MongoDB Atlas (Mongoose, MVC: `src/models` → `src/controllers` → `src/routes`).
+
+1. Create a `.env` file at the root (never committed):
+   ```
+   MONGO_URI=mongodb+srv://<user>:<password>@cluster0.24tj7x0.mongodb.net/smartlocker?retryWrites=true&w=majority
+   PORT=3000
+   ```
+2. `npm run seed` loads the demo hubs and lockers, then `npm start`.
+3. `npm test` runs the unit tests and the integration tests. The integration tests use separate
+   databases (`smartlocker_test_hubs`, `smartlocker_test_lockers`) that are dropped at the end.
+4. In GitHub Actions, the same URI must be added as the repository secret `MONGO_URI`.
