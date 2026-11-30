@@ -32,6 +32,8 @@ jobs:
 
       # 5) Test with coverage
       - name: Test (with coverage)
+        env:
+          TEST_MONGO_URI: ${{ secrets.TEST_MONGO_URI }}
         run: npm test -- --coverage
 
       # 6) Upload coverage folder as an artifact (viewable in Actions UI)
