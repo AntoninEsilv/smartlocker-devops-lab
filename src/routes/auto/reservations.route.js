@@ -17,6 +17,7 @@
  *  - two overlapping active bookings (PENDING_PAYMENT or CONFIRMED) on the same locker → 409
  */
 import express from 'express'
+import { isObjectId } from '../../utils/isObjectId.js'
 
 const router = express.Router()
 
@@ -88,8 +89,9 @@ function validate (reservation) {
   if (lockerId === undefined || userId === undefined || !start || !end) {
     return 'Missing required fields: locker_id, user_id, start_time and end_time are required'
   }
-  if (!isPositiveInteger(lockerId) || !isPositiveInteger(userId)) {
-    return 'locker_id and user_id must be positive integers'
+  // locker_id: a MongoDB locker id (/api/lockers, Lab 7) or a legacy numeric id
+  if ((!isPositiveInteger(lockerId) && !isObjectId(lockerId)) || !isPositiveInteger(userId)) {
+    return 'locker_id must be a valid locker id and user_id a positive integer'
   }
   if (!isValidDate(start) || !isValidDate(end)) {
     return 'start_time and end_time must be valid ISO dates'
@@ -120,7 +122,7 @@ function overlapsExisting (candidate) {
 // Normalise types and dates before saving
 const normalise = (r) => ({
   id: r.id,
-  locker_id: Number(r.locker_id),
+  locker_id: isObjectId(r.locker_id) ? String(r.locker_id) : Number(r.locker_id),
   user_id: Number(r.user_id),
   start_time: toDate(r.start_time).toISOString(),
   end_time: toDate(r.end_time).toISOString(),
@@ -133,7 +135,7 @@ const findIndexById = (id) => reservations.findIndex((r) => r.id === Number(id))
 // Used by /api/lockers (SMAR-39): a locker with an active booking cannot be deleted
 export function hasActiveReservation (lockerId) {
   releaseExpiredHolds()
-  return reservations.some((r) => r.locker_id === Number(lockerId) && ACTIVE_STATUSES.includes(r.status))
+  return reservations.some((r) => String(r.locker_id) === String(lockerId) && ACTIVE_STATUSES.includes(r.status))
 }
 
 // Holds are released before any request reads or changes the data
