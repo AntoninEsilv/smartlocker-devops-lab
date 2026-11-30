@@ -35,6 +35,10 @@ jobs:
         env:
           TEST_MONGO_URI: ${{ secrets.TEST_MONGO_URI }}
         run: npm test -- --coverage
+        env:
+          # Integration tests use MongoDB Atlas (test databases smartlocker_test_*)
+          # Add it in GitHub: Settings → Secrets and variables → Actions → New repository secret
+          MONGO_URI: ${{ secrets.MONGO_URI }}
 
       # 6) Upload coverage folder as an artifact (viewable in Actions UI)
       - name: Upload coverage artifact
