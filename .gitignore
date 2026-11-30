@@ -51,3 +51,11 @@ Thumbs.db
 
 # Optional: ignore GitHub workflows cache
 .github/workflows/*.cache
+
+
+*.patch
+
+
+*.json
+
+Claude outputs/
