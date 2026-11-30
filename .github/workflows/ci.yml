@@ -32,6 +32,8 @@ jobs:
 
       # 5) Test with coverage
       - name: Test (with coverage)
+        env:
+          TEST_MONGO_URI: ${{ secrets.TEST_MONGO_URI }}
         run: npm test -- --coverage
         env:
           # Integration tests use MongoDB Atlas (test databases smartlocker_test_*)
