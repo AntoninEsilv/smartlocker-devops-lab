@@ -59,4 +59,24 @@ describe('Users API (SmartLocker CRUD)', () => {
     const missing = await request(app).delete('/api/users/999')
     expect(missing.status).toBe(404)
   })
+
+  it('POST /api/users never reuses an id after a DELETE', async () => {
+    const first = await request(app)
+      .post('/api/users')
+      .send({ name: 'Emma Petit', email: 'emma.petit@edu.devinci.fr', role: 'Student' })
+    expect(first.status).toBe(201)
+
+    const del = await request(app).delete('/api/users/1')
+    expect(del.status).toBe(204)
+
+    const second = await request(app)
+      .post('/api/users')
+      .send({ name: 'Hugo Lefebvre', email: 'hugo.lefebvre@edu.devinci.fr', role: 'Teacher' })
+    expect(second.status).toBe(201)
+    expect(second.body.id).toBe(first.body.id + 1)
+
+    const list = await request(app).get('/api/users')
+    const ids = list.body.map(u => u.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
 })
