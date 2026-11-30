@@ -27,7 +27,7 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'Missing required fields' })
   }
   const newUser = {
-    id: users.length + 1,
+    id: users.reduce((max, u) => Math.max(max, u.id), 0) + 1,
     name,
     email,
     phone: phone || '',
