@@ -102,6 +102,7 @@ export async function createReservation (req, res, next) {
     if (lockerProblem) {
       return res.status(lockerProblem.code).json({ error: lockerProblem.error })
     }
+
     if (await Reservation.findOverlap(data)) {
       return res.status(409).json({ error: OVERLAP_ERROR })
     }
@@ -153,6 +154,7 @@ export async function updateReservation (req, res, next) {
         return res.status(lockerProblem.code).json({ error: lockerProblem.error })
       }
     }
+
     if (ACTIVE_STATUSES.includes(candidate.status) &&
         await Reservation.findOverlap({ ...candidate, excludeId: reservation._id })) {
       return res.status(409).json({ error: OVERLAP_ERROR })

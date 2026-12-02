@@ -27,6 +27,8 @@ app.use(express.json())
 
 // Simple root + health endpoints
 app.get('/', (_req, res) => res.json({ ok: true, message: 'Hello from CI/CD demo \u{1F44B}' }))
+
+app.get('/api', (_req, res) => res.json({ ok: true, message: 'Hello from SmartLocker API \u{1F44B}' }))
 app.get('/health', (_req, res) => res.status(200).send('OK'))
 
 // Mount all route modules

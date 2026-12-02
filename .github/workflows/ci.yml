@@ -22,23 +22,30 @@ jobs:
           node-version: 20
           cache: npm
 
-      # 3) Install dependencies
-      - name: Install dependencies
+      # 3) Install backend dependencies
+      - name: Install backend dependencies
         run: npm ci
 
-      # 4) Lint
-      - name: Lint
+      # 4) Lint backend
+      - name: Lint backend
         run: npm run lint
 
-      # 5) Test with coverage
-      - name: Test (with coverage)
+      # 5) Test backend with coverage
+      - name: Test backend (with coverage)
         # Without these secrets, the tests use a throwaway in-memory MongoDB
         env:
           TEST_MONGO_URI: ${{ secrets.TEST_MONGO_URI }}
           MONGO_URI: ${{ secrets.MONGO_URI }}
         run: npm test -- --coverage
 
-      # 6) Upload coverage folder as an artifact (viewable in Actions UI)
+      # 6) Install, lint, and build React frontend
+      - name: Frontend lint and build
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run lint
+          npm --prefix frontend run build
+
+      # 7) Upload coverage folder as an artifact (viewable in Actions UI)
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
         if: always()
