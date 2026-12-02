@@ -8,6 +8,7 @@
  */
 import Reservation from '../models/reservation.model.js'
 import User from '../models/user.model.js'
+import Locker from '../models/locker.model.js'
 import {
   ACTIVE_STATUSES,
   checkStatusChange,
@@ -21,6 +22,18 @@ const UPDATE_FIELDS = [...CREATE_FIELDS, 'status']
 
 const OVERLAP_ERROR = 'This locker is already booked on an overlapping period'
 const UNKNOWN_USER_ERROR = 'user_id does not match any user'
+
+// The locker must exist (400) and be in service (409) to be booked
+async function checkLocker (lockerId) {
+  const locker = await Locker.findById(lockerId).lean()
+  if (!locker) {
+    return { code: 400, error: 'locker_id does not match any locker' }
+  }
+  if (locker.status === 'OUT_OF_SERVICE') {
+    return { code: 409, error: 'This locker is out of service' }
+  }
+  return null
+}
 
 // Keep only the fields a client may send (status, hold_expires_at, _id... are ignored)
 function pick (body, fields) {
@@ -85,6 +98,10 @@ export async function createReservation (req, res, next) {
     if (!(await User.exists({ _id: data.user_id }))) {
       return res.status(400).json({ error: UNKNOWN_USER_ERROR })
     }
+    const lockerProblem = await checkLocker(data.locker_id)
+    if (lockerProblem) {
+      return res.status(lockerProblem.code).json({ error: lockerProblem.error })
+    }
     if (await Reservation.findOverlap(data)) {
       return res.status(409).json({ error: OVERLAP_ERROR })
     }
@@ -117,7 +134,7 @@ export async function updateReservation (req, res, next) {
 
     const candidate = {
       user_id: String(reservation.user_id),
-      locker_id: reservation.locker_id,
+      locker_id: String(reservation.locker_id),
       start_time: reservation.start_time.toISOString(),
       end_time: reservation.end_time.toISOString(),
       status: reservation.status,
@@ -129,6 +146,12 @@ export async function updateReservation (req, res, next) {
     }
     if (changes.user_id !== undefined && !(await User.exists({ _id: changes.user_id }))) {
       return res.status(400).json({ error: UNKNOWN_USER_ERROR })
+    }
+    if (changes.locker_id !== undefined) {
+      const lockerProblem = await checkLocker(changes.locker_id)
+      if (lockerProblem) {
+        return res.status(lockerProblem.code).json({ error: lockerProblem.error })
+      }
     }
     if (ACTIVE_STATUSES.includes(candidate.status) &&
         await Reservation.findOverlap({ ...candidate, excludeId: reservation._id })) {

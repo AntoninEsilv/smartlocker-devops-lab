@@ -9,7 +9,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 import app from '../src/app.js'
 import Management from '../src/models/management.model.js'
 import User from '../src/models/user.model.js'
-import { startTestDb, stopTestDb } from './helpers/testDb.js'
+import { connectTestDb, closeTestDb } from './helpers/db.js'
 
 const AS_MANAGEMENT = { 'X-User-Role': 'Management' }
 let sophie
@@ -20,12 +20,12 @@ const post = (body, headers = AS_MANAGEMENT) => request(app).post('/api/manageme
 
 describe('Management API (integration with Mongoose & MongoDB)', () => {
   beforeAll(async () => {
-    await startTestDb()
+    await connectTestDb('management')
     await Management.init() // builds the unique index on user_id
   }, 60000)
 
   afterAll(async () => {
-    await stopTestDb()
+    await closeTestDb()
   })
 
   beforeEach(async () => {

@@ -14,7 +14,7 @@ import {
 const USER_ID = '665f1c2b8a1e4b3c9d0e1f2a'
 const valid = {
   user_id: USER_ID,
-  locker_id: 4,
+  locker_id: '665f1c2b8a1e4b3c9d0e1f2b',
   start_time: '2026-12-10T10:00:00Z',
   end_time: '2026-12-10T12:00:00Z'
 }
@@ -22,7 +22,7 @@ const valid = {
 describe('validateReservation', () => {
   it('accepts a complete reservation', () => {
     expect(validateReservation(valid)).toEqual({ valid: true, error: null })
-    expect(validateReservation({ ...valid, locker_id: '4', status: 'CONFIRMED' }).valid).toBe(true)
+    expect(validateReservation({ ...valid, status: 'CONFIRMED' }).valid).toBe(true)
   })
 
   it('rejects a body that is not an object', () => {
@@ -41,9 +41,9 @@ describe('validateReservation', () => {
     expect(validateReservation({ ...valid, user_id: 'alice' }).valid).toBe(false)
   })
 
-  it('rejects a locker_id that is not a positive integer', () => {
-    expect(validateReservation({ ...valid, locker_id: 0 }).error).toBe('locker_id must be a positive integer')
-    expect(validateReservation({ ...valid, locker_id: 2.5 }).valid).toBe(false)
+  it('rejects a locker_id that is not a MongoDB ObjectId', () => {
+    expect(validateReservation({ ...valid, locker_id: 4 }).error).toBe('locker_id must be a valid locker ID')
+    expect(validateReservation({ ...valid, locker_id: 'A-01' }).valid).toBe(false)
   })
 
   it('rejects invalid dates and a period that ends before it starts', () => {
@@ -60,12 +60,12 @@ describe('validateReservation', () => {
 describe('validateReservationFilters', () => {
   it('accepts no filter or valid filters', () => {
     expect(validateReservationFilters().valid).toBe(true)
-    expect(validateReservationFilters({ status: 'EXPIRED', locker_id: '3', user_id: USER_ID }).valid).toBe(true)
+    expect(validateReservationFilters({ status: 'EXPIRED', locker_id: USER_ID, user_id: USER_ID }).valid).toBe(true)
   })
 
   it('rejects invalid filters', () => {
     expect(validateReservationFilters({ status: 'PAID' }).valid).toBe(false)
-    expect(validateReservationFilters({ locker_id: 'abc' }).valid).toBe(false)
+    expect(validateReservationFilters({ locker_id: '3' }).valid).toBe(false)
     expect(validateReservationFilters({ user_id: '42' }).valid).toBe(false)
   })
 })
