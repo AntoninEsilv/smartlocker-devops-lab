@@ -1,6 +1,7 @@
 // .eslintrc.js (CommonJS, compatible ESLint v8)
 module.exports = {
   root: true,
+  ignorePatterns: ['frontend'],
   env: {
     node: true,
     es2021: true,
