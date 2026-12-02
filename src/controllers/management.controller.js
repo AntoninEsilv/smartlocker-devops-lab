@@ -6,7 +6,7 @@
  */
 import mongoose from 'mongoose'
 import Management from '../models/management.model.js'
-import User from '../models/user.model.js'
+import { checkProfileUser } from '../utils/profileUser.js'
 import {
   validateManagement,
   validateManagementFilters,
@@ -18,24 +18,8 @@ const DUPLICATE = 'This user already has a management profile'
 
 const isObjectId = (value) => mongoose.isObjectIdOrHexString(value)
 
-/**
- * Check the user a profile points to. Returns null when it is fine,
- * otherwise { code, error } with the HTTP code to send.
- */
-async function checkUser (userId, profileId = null) {
-  const user = await User.findById(userId).lean()
-  if (!user) {
-    return { code: 400, error: 'user_id does not match any user' }
-  }
-  if (user.role !== 'Management') {
-    return { code: 409, error: 'Only a user with the Management role can have a management profile' }
-  }
-  const existing = await Management.findOne().forUser(userId).lean()
-  if (existing && !existing._id.equals(profileId)) {
-    return { code: 409, error: DUPLICATE }
-  }
-  return null
-}
+const checkUser = (userId, profileId = null) =>
+  checkProfileUser({ userId, role: 'Management', Model: Management, label: 'management', profileId })
 
 /**
  * GET /api/management - List profiles (optional ?job= and ?user_id= filters).
