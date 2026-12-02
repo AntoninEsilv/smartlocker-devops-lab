@@ -5,10 +5,10 @@
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
 import request from 'supertest'
-import mongoose from 'mongoose'
 import app from '../src/app.js'
 import Hub from '../src/models/hub.model.js'
 import Locker from '../src/models/locker.model.js'
+import User from '../src/models/user.model.js'
 import { connectTestDb, clearTestDb, closeTestDb } from './helpers/db.js'
 
 const ADDRESS = '12 avenue Léonard de Vinci, 92400 Courbevoie'
@@ -180,19 +180,20 @@ describe('Lockers API (/api/lockers) - integration with MongoDB', () => {
 
   describe('DELETE', () => {
     it('refuses to delete a locker held for payment, allows it once the booking is cancelled', async () => {
-      // A booking on this locker (Reservations are still in memory, they reference the MongoDB id)
+      // A booking on this locker, by an existing user (Reservations reference the MongoDB ids)
+      const user = await User.create({ name: 'Alice Martin', email: 'alice@edu.devinci.fr', role: 'Student' })
       const booking = await request(app).post('/api/reservations').send({
-        locker_id: a01, user_id: 1, start_time: '2030-01-01T08:00:00Z', end_time: '2030-01-01T10:00:00Z'
+        locker_id: a01, user_id: user.id, start_time: '2030-01-01T08:00:00Z', end_time: '2030-01-01T10:00:00Z'
       })
       expect(booking.status).toBe(201)
-      expect(booking.body.status).toBe('PENDING_PAYMENT'
+      expect(booking.body.status).toBe('PENDING_PAYMENT')
 
       const refused = await request(app).delete(`/api/lockers/${a01}`)
       expect(refused.status).toBe(409)
       expect(refused.body).toEqual({ error: 'This locker has an active booking and cannot be deleted' })
       expect(await Locker.exists({ _id: a01 })).toBeTruthy()
 
-      const cancel = await request(app).put(`/api/reservations/${booking.body.id}`).send({ status: 'CANCELLED' })
+      const cancel = await request(app).put(`/api/reservations/${booking.body._id}`).send({ status: 'CANCELLED' })
       expect(cancel.status).toBe(200)
 
       const res = await request(app).delete(`/api/lockers/${a01}`)

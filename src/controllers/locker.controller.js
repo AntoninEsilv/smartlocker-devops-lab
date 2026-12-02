@@ -10,7 +10,7 @@ import Locker from '../models/locker.model.js'
 import { validateLocker, LOCKER_FIELDS, LOCKER_STATUSES } from '../utils/lockerValidation.js'
 import { isObjectId } from '../utils/isObjectId.js'
 import { httpError, sendError } from '../utils/httpError.js'
-import { hasActiveReservation } from '../routes/auto/reservations.route.js'
+import { hasActiveReservation } from '../models/reservation.model.js'
 
 const pick = (body = {}) => Object.fromEntries(LOCKER_FIELDS.filter((f) => f in body).map((f) => [f, body[f]]))
 
@@ -87,7 +87,7 @@ export async function updateLocker (req, res, next) {
 export async function deleteLocker (req, res, next) {
   try {
     const locker = await findLockerOr404(req.params.id)
-    if (hasActiveReservation(locker._id)) {
+    if (await hasActiveReservation(locker._id)) {
       throw httpError(409, 'This locker has an active booking and cannot be deleted')
     }
     await locker.deleteOne()

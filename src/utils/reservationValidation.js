@@ -16,7 +16,6 @@ const valid = () => ({ valid: true, error: null })
 const invalid = (error) => ({ valid: false, error })
 
 export const isObjectId = (value) => mongoose.isObjectIdOrHexString(value)
-export const isPositiveInteger = (value) => Number.isInteger(Number(value)) && Number(value) > 0
 const isDateString = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value))
 
 /**
@@ -33,8 +32,8 @@ export function validateReservation (data) {
   if (!isObjectId(data.user_id)) {
     return invalid('user_id must be a valid user ID')
   }
-  if (!isPositiveInteger(data.locker_id)) {
-    return invalid('locker_id must be a positive integer')
+  if (!isObjectId(data.locker_id)) {
+    return invalid('locker_id must be a valid locker ID')
   }
   if (!isDateString(data.start_time) || !isDateString(data.end_time)) {
     return invalid('start_time and end_time must be valid ISO 8601 dates')
@@ -56,8 +55,8 @@ export function validateReservationFilters (query = {}) {
   if (status !== undefined && !RESERVATION_STATUSES.includes(status)) {
     return invalid(`status must be one of: ${RESERVATION_STATUSES.join(', ')}`)
   }
-  if (lockerId !== undefined && !isPositiveInteger(lockerId)) {
-    return invalid('locker_id must be a positive integer')
+  if (lockerId !== undefined && !isObjectId(lockerId)) {
+    return invalid('locker_id must be a valid locker ID')
   }
   if (userId !== undefined && !isObjectId(userId)) {
     return invalid('user_id must be a valid user ID')

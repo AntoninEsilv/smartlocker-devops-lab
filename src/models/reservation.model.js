@@ -9,8 +9,7 @@ import {
 const reservationSchema = new mongoose.Schema(
   {
     user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    // Lockers are still served from memory by /api/lockers, with numeric ids
-    locker_id: { type: Number, required: true, min: 1 },
+    locker_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Locker', required: true },
     start_time: { type: Date, required: true },
     end_time: { type: Date, required: true },
     status: { type: String, enum: RESERVATION_STATUSES, default: 'PENDING_PAYMENT' },
@@ -67,7 +66,7 @@ reservationSchema.query.byStatus = function (status) {
 }
 
 reservationSchema.query.forLocker = function (lockerId) {
-  return lockerId !== undefined ? this.where({ locker_id: Number(lockerId) }) : this
+  return lockerId !== undefined ? this.where({ locker_id: lockerId }) : this
 }
 
 reservationSchema.query.forUser = function (userId) {

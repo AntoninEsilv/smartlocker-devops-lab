@@ -8,16 +8,21 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 import app from '../src/app.js'
 import Reservation from '../src/models/reservation.model.js'
 import User from '../src/models/user.model.js'
+import Hub from '../src/models/hub.model.js'
+import Locker from '../src/models/locker.model.js'
 import { HOLD_MINUTES } from '../src/utils/reservationValidation.js'
-import { startTestDb, stopTestDb } from './helpers/testDb.js'
+import { connectTestDb, clearTestDb, closeTestDb } from './helpers/db.js'
 
 const MINUTE = 60 * 1000
 let user
+let lockerA // the locker booked in most tests
+let lockerB
+let brokenLocker // OUT_OF_SERVICE
 
-// A booking of locker 4 from 10:00 to 12:00 for the test user
+// A booking of locker A-01 from 10:00 to 12:00 for the test user
 const booking = (overrides = {}) => ({
   user_id: user._id.toString(),
-  locker_id: 4,
+  locker_id: lockerA,
   start_time: '2026-12-10T10:00:00.000Z',
   end_time: '2026-12-10T12:00:00.000Z',
   ...overrides
@@ -27,17 +32,23 @@ const create = (body) => request(app).post('/api/reservations').send(body)
 
 describe('Reservations API (integration with Mongoose & MongoDB)', () => {
   beforeAll(async () => {
-    await startTestDb()
+    await connectTestDb('reservations')
   }, 60000)
 
   afterAll(async () => {
-    await stopTestDb()
+    await closeTestDb()
   })
 
   beforeEach(async () => {
-    await Reservation.deleteMany({})
-    await User.deleteMany({})
+    await clearTestDb()
     user = await User.create({ name: 'Alice Martin', email: 'alice@edu.devinci.fr', role: 'Student' })
+    const hub = await Hub.create({ name: 'Hall A', address: '12 avenue Léonard de Vinci, 92400 Courbevoie', opening_hours: 'Mon-Fri 07:30-20:00' })
+    const lockers = await Locker.create([
+      { number: 'A-01', size: 'M', hub_id: hub._id },
+      { number: 'A-02', size: 'L', hub_id: hub._id },
+      { number: 'A-03', size: 'S', hub_id: hub._id, status: 'OUT_OF_SERVICE' }
+    ])
+    ;[lockerA, lockerB, brokenLocker] = lockers.map((l) => l._id.toString())
   })
 
   describe('POST /api/reservations', () => {
@@ -72,7 +83,7 @@ describe('Reservations API (integration with Mongoose & MongoDB)', () => {
 
     it('returns 400 for an invalid user_id, locker_id or date', async () => {
       expect((await create(booking({ user_id: 1 }))).status).toBe(400)
-      expect((await create(booking({ locker_id: 0 }))).status).toBe(400)
+      expect((await create(booking({ locker_id: 4 }))).status).toBe(400)
       expect((await create(booking({ start_time: 'tomorrow' }))).status).toBe(400)
     })
 
@@ -88,6 +99,16 @@ describe('Reservations API (integration with Mongoose & MongoDB)', () => {
       expect(res.body.error).toBe('user_id does not match any user')
     })
 
+    it('returns 400 when the locker does not exist, 409 when it is out of service', async () => {
+      const unknown = await create(booking({ locker_id: new mongoose.Types.ObjectId().toString() }))
+      expect(unknown.status).toBe(400)
+      expect(unknown.body.error).toBe('locker_id does not match any locker')
+
+      const broken = await create(booking({ locker_id: brokenLocker }))
+      expect(broken.status).toBe(409)
+      expect(broken.body.error).toBe('This locker is out of service')
+    })
+
     it('returns 409 when the locker is already booked on an overlapping period', async () => {
       await create(booking())
       const res = await create(booking({ start_time: '2026-12-10T11:00:00.000Z', end_time: '2026-12-10T13:00:00.000Z' }))
@@ -98,7 +119,7 @@ describe('Reservations API (integration with Mongoose & MongoDB)', () => {
     it('accepts back-to-back bookings and other lockers (201)', async () => {
       await create(booking())
       const next = await create(booking({ start_time: '2026-12-10T12:00:00.000Z', end_time: '2026-12-10T14:00:00.000Z' }))
-      const otherLocker = await create(booking({ locker_id: 5 }))
+      const otherLocker = await create(booking({ locker_id: lockerB }))
       expect(next.status).toBe(201)
       expect(otherLocker.status).toBe(201)
     })
@@ -116,8 +137,8 @@ describe('Reservations API (integration with Mongoose & MongoDB)', () => {
       const other = await User.create({ name: 'Lucas Moreau', email: 'lucas@edu.devinci.fr', role: 'Student' })
       await Reservation.create([
         booking({ status: 'CONFIRMED' }),
-        booking({ locker_id: 5 }),
-        booking({ locker_id: 5, user_id: other._id, start_time: '2026-12-11T10:00:00.000Z', end_time: '2026-12-11T12:00:00.000Z', status: 'CANCELLED' })
+        booking({ locker_id: lockerB }),
+        booking({ locker_id: lockerB, user_id: other._id, start_time: '2026-12-11T10:00:00.000Z', end_time: '2026-12-11T12:00:00.000Z', status: 'CANCELLED' })
       ])
     })
 
@@ -130,19 +151,19 @@ describe('Reservations API (integration with Mongoose & MongoDB)', () => {
     it('filters with the query helpers (?status=, ?locker_id=, ?user_id=)', async () => {
       const confirmed = await request(app).get('/api/reservations?status=CONFIRMED')
       expect(confirmed.body).toHaveLength(1)
-      expect(confirmed.body[0].locker_id).toBe(4)
+      expect(confirmed.body[0].locker_id).toBe(lockerA)
 
-      const locker5 = await request(app).get('/api/reservations?locker_id=5')
-      expect(locker5.body).toHaveLength(2)
+      const onLockerB = await request(app).get(`/api/reservations?locker_id=${lockerB}`)
+      expect(onLockerB.body).toHaveLength(2)
 
-      const mine = await request(app).get(`/api/reservations?user_id=${user._id}&locker_id=5`)
+      const mine = await request(app).get(`/api/reservations?user_id=${user._id}&locker_id=${lockerB}`)
       expect(mine.body).toHaveLength(1)
       expect(mine.body[0].status).toBe('PENDING_PAYMENT')
     })
 
     it('returns 400 for an invalid filter', async () => {
       expect((await request(app).get('/api/reservations?status=PAID')).status).toBe(400)
-      expect((await request(app).get('/api/reservations?locker_id=abc')).status).toBe(400)
+      expect((await request(app).get('/api/reservations?locker_id=5')).status).toBe(400)
       expect((await request(app).get('/api/reservations?user_id=42')).status).toBe(400)
     })
 
@@ -199,6 +220,8 @@ describe('Reservations API (integration with Mongoose & MongoDB)', () => {
       expect((await request(app).put(url).send({ status: 'PAID' })).status).toBe(400)
       expect((await request(app).put(url).send({ end_time: '2026-12-10T08:00:00.000Z' })).status).toBe(400)
       expect((await request(app).put(url).send({ user_id: new mongoose.Types.ObjectId().toString() })).status).toBe(400)
+      expect((await request(app).put(url).send({ locker_id: new mongoose.Types.ObjectId().toString() })).status).toBe(400)
+      expect((await request(app).put(url).send({ locker_id: brokenLocker })).status).toBe(409)
     })
 
     it('returns 409 when the new period overlaps another booking of the locker', async () => {
