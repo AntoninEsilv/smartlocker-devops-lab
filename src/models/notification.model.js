@@ -7,7 +7,7 @@ import {
 
 const notificationSchema = new mongoose.Schema(
   {
-    reservation_id: { type: Number, required: true, min: 1 },
+    reservation_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Reservation', required: true },
     channel: { type: String, required: true, enum: NOTIFICATION_CHANNELS },
     sent_at: { type: Date, default: () => new Date() },
     delivery_status: { type: String, enum: DELIVERY_STATUSES, default: 'SENT' }

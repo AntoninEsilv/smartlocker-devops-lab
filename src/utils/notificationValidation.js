@@ -1,3 +1,5 @@
+import mongoose from 'mongoose'
+
 export const NOTIFICATION_CHANNELS = ['email', 'SMS']
 export const DELIVERY_STATUSES = ['SENT', 'DELIVERED', 'PENDING', 'FAILED']
 
@@ -17,8 +19,8 @@ export function normalizeChannel (channel) {
  */
 export function isValidNotification (data) {
   if (!data || typeof data !== 'object') return false
-  const reservationId = Number(data.reservation_id)
-  if (!Number.isFinite(reservationId) || reservationId <= 0) return false
+  // reservation_id is the MongoDB _id of a reservation
+  if (!mongoose.isObjectIdOrHexString(data.reservation_id)) return false
 
   const channel = normalizeChannel(data.channel)
   if (!NOTIFICATION_CHANNELS.includes(channel)) return false

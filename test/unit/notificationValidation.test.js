@@ -25,14 +25,14 @@ describe('normalizeChannel', () => {
 describe('isValidNotification', () => {
   it('returns true for a valid notification object', () => {
     expect(isValidNotification({
-      reservation_id: 101,
+      reservation_id: '665f1c2b8a1e4b3c9d0e1f2a',
       channel: 'email',
       sent_at: '2025-03-01T08:30:00Z',
       delivery_status: 'SENT'
     })).toBe(true)
 
     expect(isValidNotification({
-      reservation_id: 102,
+      reservation_id: '665f1c2b8a1e4b3c9d0e1f2b',
       channel: 'sms'
     })).toBe(true)
   })
@@ -41,8 +41,9 @@ describe('isValidNotification', () => {
     expect(isValidNotification(null)).toBe(false)
     expect(isValidNotification({ channel: 'email' })).toBe(false)
     expect(isValidNotification({ reservation_id: 0, channel: 'email' })).toBe(false)
-    expect(isValidNotification({ reservation_id: 101, channel: 'push' })).toBe(false)
-    expect(isValidNotification({ reservation_id: 101, channel: 'email', delivery_status: 'UNKNOWN' })).toBe(false)
-    expect(isValidNotification({ reservation_id: 101, channel: 'email', sent_at: 'not-a-date' })).toBe(false)
+    expect(isValidNotification({ reservation_id: 101, channel: 'email' })).toBe(false)
+    expect(isValidNotification({ reservation_id: '665f1c2b8a1e4b3c9d0e1f2a', channel: 'push' })).toBe(false)
+    expect(isValidNotification({ reservation_id: '665f1c2b8a1e4b3c9d0e1f2a', channel: 'email', delivery_status: 'UNKNOWN' })).toBe(false)
+    expect(isValidNotification({ reservation_id: '665f1c2b8a1e4b3c9d0e1f2a', channel: 'email', sent_at: 'not-a-date' })).toBe(false)
   })
 })
