@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import UsersPage from './pages/UsersPage'
 import NotificationsPage from './pages/NotificationsPage'
@@ -22,11 +22,11 @@ export default function App () {
     <BrowserRouter>
       <div className="app-shell">
         <nav className="top-nav">
-          <span className="brand">SmartLocker</span>
+          <Link to="/" className="brand">SmartLocker</Link>
           <div className="nav-links">
-            <Link to="/">Home</Link>
-            <Link to="/users">Users</Link>
-            <Link to="/notifications">Notifications</Link>
+            <NavLink to="/" end>Home</NavLink>
+            <NavLink to="/users">Users</NavLink>
+            <NavLink to="/notifications">Notifications</NavLink>
           </div>
         </nav>
 
@@ -35,6 +35,15 @@ export default function App () {
             <Route path="/" element={<HomePage apiMessage={apiMessage} apiError={apiError} />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
+            <Route
+              path="*"
+              element={(
+                <section className="page status-card">
+                  <h2>404 — Page not found</h2>
+                  <p><Link to="/">Return to Home</Link></p>
+                </section>
+              )}
+            />
           </Routes>
         </main>
       </div>

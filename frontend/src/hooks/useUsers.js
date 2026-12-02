@@ -36,22 +36,30 @@ export default function useUsers (roleFilter = '') {
   }
 
   async function deleteUser (id) {
+    setError('')
     const res = await fetch(`/api/users/${id}`, { method: 'DELETE' })
-    if (res.ok) {
-      setUsers((prev) => prev.filter((u) => u._id !== id))
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      setError(body.error || `HTTP ${res.status}`)
+      return
     }
+    setUsers((prev) => prev.filter((u) => u._id !== id))
   }
 
   async function toggleActive (id, nextActive) {
+    setError('')
     const res = await fetch(`/api/users/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ active: nextActive })
     })
-    if (res.ok) {
-      const updated = await res.json()
-      setUsers((prev) => prev.map((u) => (u._id === id ? updated : u)))
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      setError(body.error || `HTTP ${res.status}`)
+      return
     }
+    const updated = await res.json()
+    setUsers((prev) => prev.map((u) => (u._id === id ? updated : u)))
   }
 
   useEffect(() => {

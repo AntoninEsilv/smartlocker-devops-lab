@@ -36,13 +36,18 @@ export default function useNotifications (channelFilter = '') {
   }
 
   async function deleteNotification (id) {
+    setError('')
     const res = await fetch(`/api/notifications/${id}`, { method: 'DELETE' })
-    if (res.ok) {
-      setNotifications((prev) => prev.filter((n) => n._id !== id))
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      setError(body.error || `HTTP ${res.status}`)
+      return
     }
+    setNotifications((prev) => prev.filter((n) => n._id !== id))
   }
 
   async function updateStatus (notification, nextStatus) {
+    setError('')
     const res = await fetch(`/api/notifications/${notification._id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -52,10 +57,13 @@ export default function useNotifications (channelFilter = '') {
         delivery_status: nextStatus
       })
     })
-    if (res.ok) {
-      const updated = await res.json()
-      setNotifications((prev) => prev.map((n) => (n._id === notification._id ? updated : n)))
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      setError(body.error || `HTTP ${res.status}`)
+      return
     }
+    const updated = await res.json()
+    setNotifications((prev) => prev.map((n) => (n._id === notification._id ? updated : n)))
   }
 
   useEffect(() => {
