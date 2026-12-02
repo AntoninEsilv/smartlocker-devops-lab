@@ -1,6 +1,9 @@
 import mongoose from 'mongoose'
 import Notification from '../models/notification.model.js'
+import Reservation from '../models/reservation.model.js'
 import { isValidNotification, normalizeChannel } from '../utils/notificationValidation.js'
+
+const UNKNOWN_RESERVATION = 'reservation_id does not match any reservation'
 
 /**
  * GET /api/notifications - List notifications (supports optional ?channel= and ?delivery_status=).
@@ -52,8 +55,12 @@ export async function createNotification (req, res, next) {
       delivery_status: deliveryStatus
     } = req.body
 
+    if (!(await Reservation.exists({ _id: reservationId }))) {
+      return res.status(400).json({ error: UNKNOWN_RESERVATION })
+    }
+
     const created = await Notification.create({
-      reservation_id: Number(reservationId),
+      reservation_id: reservationId,
       channel: normalizeChannel(channel),
       sent_at: sentAt ? new Date(sentAt) : undefined,
       delivery_status: deliveryStatus || 'SENT'
@@ -84,8 +91,12 @@ export async function updateNotification (req, res, next) {
       delivery_status: deliveryStatus
     } = req.body
 
+    if (!(await Reservation.exists({ _id: reservationId }))) {
+      return res.status(400).json({ error: UNKNOWN_RESERVATION })
+    }
+
     const updates = {
-      reservation_id: Number(reservationId),
+      reservation_id: reservationId,
       channel: normalizeChannel(channel)
     }
     if (sentAt !== undefined) {
