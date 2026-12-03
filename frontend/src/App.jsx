@@ -1,30 +1,23 @@
-import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage'
+import LockersPage from './pages/LockersPage'
+import ReservationsPage from './pages/ReservationsPage'
 import UsersPage from './pages/UsersPage'
 import NotificationsPage from './pages/NotificationsPage'
 
 export default function App () {
-  const [apiMessage, setApiMessage] = useState('')
-  const [apiError, setApiError] = useState('')
-
-  useEffect(() => {
-    fetch('/api')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then((data) => setApiMessage(data.message))
-      .catch((err) => setApiError(err.message))
-  }, [])
-
   return (
     <BrowserRouter>
       <div className="app-shell">
         <nav className="top-nav">
-          <Link to="/" className="brand">SmartLocker</Link>
+          <Link to="/" className="brand">
+            <span className="brand-mark">SL</span>
+            <span>SmartLocker</span>
+          </Link>
           <div className="nav-links">
-            <NavLink to="/" end>Home</NavLink>
+            <NavLink to="/" end>Dashboard</NavLink>
+            <NavLink to="/lockers">Lockers</NavLink>
+            <NavLink to="/reservations">Reservations</NavLink>
             <NavLink to="/users">Users</NavLink>
             <NavLink to="/notifications">Notifications</NavLink>
           </div>
@@ -32,7 +25,9 @@ export default function App () {
 
         <main className="main-content">
           <Routes>
-            <Route path="/" element={<HomePage apiMessage={apiMessage} apiError={apiError} />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/lockers" element={<LockersPage />} />
+            <Route path="/reservations" element={<ReservationsPage />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route
@@ -40,12 +35,17 @@ export default function App () {
               element={(
                 <section className="page status-card">
                   <h2>404 — Page not found</h2>
-                  <p><Link to="/">Return to Home</Link></p>
+                  <p><Link to="/">Return to Dashboard</Link></p>
                 </section>
               )}
             />
           </Routes>
         </main>
+
+        <footer className="app-footer">
+          <span>SmartLocker MERN Stack · ESILV A4 DIA Software Engineering</span>
+          <span>Express API + MongoDB Atlas</span>
+        </footer>
       </div>
     </BrowserRouter>
   )
