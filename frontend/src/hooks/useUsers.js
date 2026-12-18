@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export default function useUsers (roleFilter = '') {
+function buildUserQuery (roleFilter, activeOnly) {
+  const params = new URLSearchParams()
+  if (roleFilter) params.set('role', roleFilter)
+  if (activeOnly) params.set('active', 'true')
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
+}
+
+export default function useUsers (roleFilter = '', activeOnly = false) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   const loadUsers = useCallback(async () => {
     try {
       setError('')
       setLoading(true)
-      const query = roleFilter ? `?role=${encodeURIComponent(roleFilter)}` : ''
-      const res = await fetch(`/api/users${query}`)
+      const res = await fetch(`/api/users${buildUserQuery(roleFilter, activeOnly)}`)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = await res.json()
       setUsers(data)
@@ -19,9 +27,10 @@ export default function useUsers (roleFilter = '') {
     } finally {
       setLoading(false)
     }
-  }, [roleFilter])
+  }, [roleFilter, activeOnly])
 
   async function createUser (payload) {
+    setError('')
     const res = await fetch('/api/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -32,6 +41,23 @@ export default function useUsers (roleFilter = '') {
       throw new Error(body.error || `HTTP ${res.status}`)
     }
     setUsers((prev) => [...prev, body])
+    setNotice(`User "${body.name}" added successfully.`)
+    return body
+  }
+
+  async function updateUser (id, changes) {
+    setError('')
+    const res = await fetch(`/api/users/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes)
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(body.error || `HTTP ${res.status}`)
+    }
+    setUsers((prev) => prev.map((u) => (u._id === id ? body : u)))
+    setNotice(`User "${body.name}" updated.`)
     return body
   }
 
@@ -44,6 +70,7 @@ export default function useUsers (roleFilter = '') {
       return
     }
     setUsers((prev) => prev.filter((u) => u._id !== id))
+    setNotice('User deleted.')
   }
 
   async function toggleActive (id, nextActive) {
@@ -59,15 +86,21 @@ export default function useUsers (roleFilter = '') {
       return
     }
     const updated = await res.json()
-    setUsers((prev) => prev.map((u) => (u._id === id ? updated : u)))
+    setUsers((prev) =>
+      activeOnly && !updated.active
+        ? prev.filter((u) => u._id !== id)
+        : prev.map((u) => (u._id === id ? updated : u))
+    )
+    setNotice(`User "${updated.name}" marked ${updated.active ? 'active' : 'inactive'}.`)
   }
 
   useEffect(() => {
     let ignore = false
     async function init () {
       try {
-        const query = roleFilter ? `?role=${encodeURIComponent(roleFilter)}` : ''
-        const res = await fetch(`/api/users${query}`)
+        setError('')
+        setLoading(true)
+        const res = await fetch(`/api/users${buildUserQuery(roleFilter, activeOnly)}`)
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = await res.json()
         if (!ignore) setUsers(data)
@@ -79,7 +112,18 @@ export default function useUsers (roleFilter = '') {
     }
     init()
     return () => { ignore = true }
-  }, [roleFilter])
+  }, [roleFilter, activeOnly])
 
-  return { users, loading, error, reload: loadUsers, createUser, deleteUser, toggleActive }
+  return {
+    users,
+    loading,
+    error,
+    notice,
+    clearNotice: () => setNotice(''),
+    reload: loadUsers,
+    createUser,
+    updateUser,
+    deleteUser,
+    toggleActive
+  }
 }
